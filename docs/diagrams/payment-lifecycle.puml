@@ -1,0 +1,16 @@
+@startuml
+title Payment lifecycle
+[*] --> Pending : initiate with stable payment ID
+Pending --> Pending : timeout / query or retry same attempt
+Pending --> Succeeded : definitive success
+Pending --> Failed : definitive failure
+Succeeded --> RefundPending : cancelled order / request refund
+RefundPending --> RefundPending : timeout or failure / retry
+RefundPending --> Refunded : refund confirmed
+Failed --> [*]
+Refunded --> [*]
+note right of Succeeded
+  Retain successful result if the order accepts payment.
+  Refund only when the order was cancelled or expired.
+end note
+@enduml

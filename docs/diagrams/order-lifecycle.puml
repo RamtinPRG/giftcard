@@ -1,0 +1,15 @@
+@startuml
+title Order lifecycle
+state PendingPayment
+state Paid
+state Fulfilled
+state Cancelled
+[*] --> PendingPayment : PlaceOrder
+PendingPayment --> Paid : accept success before deadline
+PendingPayment --> Cancelled : failure / cancel / expiry
+Paid --> Fulfilled : all expected units delivered
+Paid --> Paid : retry issuance or delivery
+Cancelled --> Cancelled : late success / request refund
+Fulfilled --> [*]
+Cancelled --> [*]
+@enduml

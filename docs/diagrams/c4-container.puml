@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_TOP_DOWN()
+title GiftCard - Container Diagram
+Person(customer, "Customer")
+Person(admin, "Administrator")
+System_Boundary(system, "GiftCard") {
+  Container(web, "Web application", "React / TypeScript", "Customer and admin interface")
+  Container(api, "Backend", "Python 3.14 / FastAPI", "Modular monolith: Identity, Catalog, Ordering, Payment, Cards, Loyalty; internal outbox dispatcher and mock payment/email adapters")
+  ContainerDb(db, "Database", "SQLite", "Context-owned tables and durable outbox")
+}
+Rel(customer, web, "Uses", "Browser")
+Rel(admin, web, "Uses", "Browser")
+Rel(web, api, "Calls", "HTTP/JSON")
+Rel(api, db, "Reads/writes", "SQLAlchemy")
+SHOW_LEGEND()
+@enduml

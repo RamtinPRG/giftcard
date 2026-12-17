@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_LEFT_RIGHT()
+title GiftCard - System Context
+Person(customer, "Customer", "Buys digital gift cards")
+Person(admin, "Administrator", "Maintains product offers")
+System(giftcard, "GiftCard", "Educational gift card marketplace")
+Rel(customer, giftcard, "Browses, purchases and tracks cards")
+Rel(admin, giftcard, "Maintains catalog")
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,13 @@
+@startuml
+title Loyalty points reservation lifecycle
+[*] --> Reserved : valid affordable reservation
+Reserved --> Consumed : OrderPaid / consume and earn atomically
+Reserved --> Released : OrderCancelled or checkout aborted
+Consumed --> [*]
+Released --> [*]
+note right of Reserved
+  Owned by LoyaltyAccount.
+  Available = balance - active reservations.
+  No independent expiry for placed orders.
+end note
+@enduml

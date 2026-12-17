@@ -1,0 +1,15 @@
+@startuml
+title Gift card lifecycle
+[*] --> PendingIssuance : OrderPaid
+PendingIssuance --> PendingIssuance : issuance error / retry
+PendingIssuance --> Issued : unique code persisted
+Issued --> Issued : delivery failure / retry same key
+Issued --> Delivered : confirm delivery before expiry
+Issued --> Expired : deadline reached
+Delivered --> Expired : deadline reached
+Expired --> [*]
+note right of Expired
+  No reactivation.
+  Preserve delivery history.
+end note
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+left to right direction
+skinparam linetype polyline
+skinparam componentStyle rectangle
+title GiftCard - Context Map
+component Identity as I
+component Catalog as C
+component Ordering as O
+component Payment as P
+component Cards as G
+component Loyalty as L
+I --> O : OHS / PL\nPrincipal
+I --> L : OHS / PL\nPrincipal
+I --> G : OHS / PL\nPrincipal
+C --> O : OHS / PL; ACL at O\nPriceQuote
+L --> O : OHS / PL\nPoints reservation
+O --> P : PL\nOrderPlaced / OrderCancelled
+P --> O : PL\nPayment result
+O --> G : PL\nOrderPaid
+O --> L : PL\nOrderPaid / OrderCancelled
+G --> O : PL\nGiftCardDelivered
+legend bottom
+  Arrow: upstream supplier -> downstream consumer
+  OHS: Open-Host Service; PL: Published Language
+  ACL: Anti-Corruption Layer
+  Internal contracts, not separately deployed services
+endlegend
+@enduml
