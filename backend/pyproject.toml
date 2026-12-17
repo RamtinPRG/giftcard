@@ -48,3 +48,6 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.mypy]
 python_version = "3.14"
 strict = true
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
