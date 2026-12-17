@@ -5,6 +5,9 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from giftcard.cards.application.service import CardService
+from giftcard.cards.infrastructure.delivery import SimulatedEmailDelivery
+from giftcard.cards.presentation.routes import router as cards_router
 from giftcard.catalog.routes import router as catalog_router
 from giftcard.catalog.service import CatalogService
 from giftcard.config import Settings
@@ -39,6 +42,11 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
             application.state.payment = PaymentService(
                 factory, SimulatedGateway(factory), clock or SystemClock()
             )
+            application.state.cards = CardService(
+                factory,
+                SimulatedEmailDelivery(factory, clock or SystemClock()),
+                clock or SystemClock(),
+            )
             yield
         finally:
             engine.dispose()
@@ -64,6 +72,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     application.include_router(catalog_router)
     application.include_router(ordering_router)
     application.include_router(payment_router)
+    application.include_router(cards_router)
     return application
 
 

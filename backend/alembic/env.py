@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from alembic import context
 
+from giftcard.cards.infrastructure.models import CardEventRow, CardRow, DeliveryRow
 from giftcard.catalog.models import ProductRow
 from giftcard.config import Settings
 from giftcard.identity.models import SessionRow, UserRow
@@ -24,6 +25,8 @@ assert CartRow.metadata is OrderRow.metadata is Base.metadata
 assert OrderingEventRow.metadata is Base.metadata
 assert PaymentRow.metadata is PaymentEventRow.metadata is ProviderRow.metadata
 assert PaymentRow.metadata is Base.metadata
+assert CardRow.metadata is CardEventRow.metadata is DeliveryRow.metadata
+assert CardRow.metadata is Base.metadata
 target_metadata = Base.metadata
 
 
