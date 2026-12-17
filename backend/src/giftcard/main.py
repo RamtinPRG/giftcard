@@ -13,6 +13,8 @@ from giftcard.catalog.service import CatalogService
 from giftcard.config import Settings
 from giftcard.identity.routes import router as identity_router
 from giftcard.identity.service import IdentityService
+from giftcard.loyalty.application.service import LoyaltyService
+from giftcard.loyalty.presentation.routes import router as loyalty_router
 from giftcard.ordering.application.service import OrderingService
 from giftcard.ordering.presentation.routes import router as ordering_router
 from giftcard.payment.application.service import PaymentService
@@ -47,6 +49,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
                 SimulatedEmailDelivery(factory, clock or SystemClock()),
                 clock or SystemClock(),
             )
+            application.state.loyalty = LoyaltyService(factory, clock or SystemClock())
             yield
         finally:
             engine.dispose()
@@ -73,6 +76,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     application.include_router(ordering_router)
     application.include_router(payment_router)
     application.include_router(cards_router)
+    application.include_router(loyalty_router)
     return application
 
 

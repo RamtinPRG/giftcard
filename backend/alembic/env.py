@@ -6,6 +6,7 @@ from giftcard.cards.infrastructure.models import CardEventRow, CardRow, Delivery
 from giftcard.catalog.models import ProductRow
 from giftcard.config import Settings
 from giftcard.identity.models import SessionRow, UserRow
+from giftcard.loyalty.infrastructure.models import AccountRow, LedgerRow
 from giftcard.ordering.infrastructure.models import CartRow, OrderingEventRow, OrderRow
 from giftcard.payment.infrastructure.models import (
     PaymentEventRow,
@@ -27,6 +28,7 @@ assert PaymentRow.metadata is PaymentEventRow.metadata is ProviderRow.metadata
 assert PaymentRow.metadata is Base.metadata
 assert CardRow.metadata is CardEventRow.metadata is DeliveryRow.metadata
 assert CardRow.metadata is Base.metadata
+assert AccountRow.metadata is LedgerRow.metadata is Base.metadata
 target_metadata = Base.metadata
 
 
