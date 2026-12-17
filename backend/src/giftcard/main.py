@@ -12,6 +12,9 @@ from giftcard.identity.routes import router as identity_router
 from giftcard.identity.service import IdentityService
 from giftcard.ordering.application.service import OrderingService
 from giftcard.ordering.presentation.routes import router as ordering_router
+from giftcard.payment.application.service import PaymentService
+from giftcard.payment.infrastructure.gateway import SimulatedGateway
+from giftcard.payment.presentation.routes import router as payment_router
 from giftcard.shared.domain.clock import Clock, SystemClock
 from giftcard.shared.infrastructure.database import (
     create_database_engine,
@@ -32,6 +35,9 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
             application.state.catalog = catalog
             application.state.ordering = OrderingService(
                 factory, catalog, clock or SystemClock()
+            )
+            application.state.payment = PaymentService(
+                factory, SimulatedGateway(factory), clock or SystemClock()
             )
             yield
         finally:
@@ -57,6 +63,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     application.include_router(identity_router)
     application.include_router(catalog_router)
     application.include_router(ordering_router)
+    application.include_router(payment_router)
     return application
 
 

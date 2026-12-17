@@ -6,6 +6,11 @@ from giftcard.catalog.models import ProductRow
 from giftcard.config import Settings
 from giftcard.identity.models import SessionRow, UserRow
 from giftcard.ordering.infrastructure.models import CartRow, OrderingEventRow, OrderRow
+from giftcard.payment.infrastructure.models import (
+    PaymentEventRow,
+    PaymentRow,
+    ProviderRow,
+)
 from giftcard.shared.infrastructure.database import Base, create_database_engine
 
 config = context.config
@@ -17,6 +22,8 @@ assert UserRow.metadata is Base.metadata and SessionRow.metadata is Base.metadat
 assert ProductRow.metadata is Base.metadata
 assert CartRow.metadata is OrderRow.metadata is Base.metadata
 assert OrderingEventRow.metadata is Base.metadata
+assert PaymentRow.metadata is PaymentEventRow.metadata is ProviderRow.metadata
+assert PaymentRow.metadata is Base.metadata
 target_metadata = Base.metadata
 
 

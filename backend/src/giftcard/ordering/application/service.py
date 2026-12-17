@@ -9,8 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from giftcard.catalog.contracts import PriceQuote, PriceQuoteReader, ProductNotFound
+from giftcard.ordering.contracts import PaymentRequest
 from giftcard.ordering.domain.events import OrderCancelled, OrderPlaced
-from giftcard.ordering.domain.model import MAX_LINES, Cart, Line, Order
+from giftcard.ordering.domain.model import MAX_LINES, Cart, Line, Order, OrderStatus
 from giftcard.ordering.infrastructure import repository as repo
 from giftcard.ordering.infrastructure.models import OrderRow
 from giftcard.shared.domain.clock import Clock, as_utc
@@ -202,3 +203,14 @@ class OrderingService:
             if order.cancel("customer_cancelled"):
                 self._save_cancelled(session, row, order, now)
             return order
+
+    def get_payment_request(self, customer_id: UUID, order_id: UUID) -> PaymentRequest:
+        order = self.get_order(customer_id, order_id)
+        terms = order.terms
+        return PaymentRequest(
+            terms.order_id,
+            terms.payment_id,
+            terms.customer_id,
+            terms.payable,
+            order.status == OrderStatus.PENDING_PAYMENT,
+        )
