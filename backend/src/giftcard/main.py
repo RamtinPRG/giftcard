@@ -1,11 +1,51 @@
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-app = FastAPI(
-    title="GiftCard API",
-    version="0.1.0",
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from giftcard.config import Settings
+from giftcard.identity.routes import router as identity_router
+from giftcard.identity.service import IdentityService
+from giftcard.shared.domain.clock import Clock, SystemClock
+from giftcard.shared.infrastructure.database import (
+    create_database_engine,
+    create_session_factory,
 )
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        engine = create_database_engine(settings or Settings())
+        try:
+            application.state.identity = IdentityService(
+                create_session_factory(engine), clock or SystemClock()
+            )
+            yield
+        finally:
+            engine.dispose()
+
+    application = FastAPI(title="GiftCard API", version="0.1.0", lifespan=lifespan)
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        # Do not echo request bodies or rejected password values to clients.
+        detail = [
+            {"loc": error["loc"], "type": error["type"], "msg": error["msg"]}
+            for error in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": detail})
+
+    @application.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    application.include_router(identity_router)
+    return application
+
+
+app = create_app()

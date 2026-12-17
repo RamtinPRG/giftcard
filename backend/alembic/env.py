@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 
 from giftcard.config import Settings
+from giftcard.identity.models import SessionRow, UserRow
 from giftcard.shared.infrastructure.database import Base, create_database_engine
 
 config = context.config
@@ -10,6 +11,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Import each context's persistence models here as they are introduced.
+assert UserRow.metadata is Base.metadata and SessionRow.metadata is Base.metadata
 target_metadata = Base.metadata
 
 
