@@ -90,6 +90,7 @@ def _order(order: Order) -> dict[str, object]:
         "expires_at": terms.expires_at,
         "cancellation_reason": order.cancellation_reason,
         "delivered_units": len(order.delivered),
+        "fulfillment_error": order.fulfillment_error,
     }
 
 

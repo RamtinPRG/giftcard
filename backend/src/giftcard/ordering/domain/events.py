@@ -15,3 +15,8 @@ class OrderPlaced(DomainEvent):
 class OrderCancelled(DomainEvent):
     terms: OrderTerms
     reason: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OrderPaid(DomainEvent):
+    terms: OrderTerms

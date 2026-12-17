@@ -128,6 +128,7 @@ class Order:
     status: OrderStatus = OrderStatus.PENDING_PAYMENT
     cancellation_reason: str | None = None
     delivered: set[tuple[UUID, int]] = field(default_factory=set)
+    fulfillment_error: str | None = None
 
     @classmethod
     def place(cls, cart: Cart, now: datetime) -> Order:
@@ -181,3 +182,14 @@ class Order:
         if len(self.delivered) == sum(line.quantity for line in self.terms.lines):
             self.status = OrderStatus.FULFILLED
         return True
+
+    def record_expired_unit(self, item_id: UUID, unit_index: int) -> None:
+        if self.status not in {OrderStatus.PAID, OrderStatus.FULFILLED}:
+            raise InvalidTransition("Only paid orders can record fulfillment issues")
+        quantity = next(
+            (line.quantity for line in self.terms.lines if line.item_id == item_id), 0
+        )
+        if type(unit_index) is not int or not 0 <= unit_index < quantity:
+            raise InvariantViolation("Unknown order unit")
+        if (item_id, unit_index) not in self.delivered:
+            self.fulfillment_error = "gift_card_expired_before_delivery"

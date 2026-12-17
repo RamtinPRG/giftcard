@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -167,3 +167,18 @@ class PaymentService:
                 _save(row, payment)
                 self._event(session, payment, "PaymentRefunded")
             return payment
+
+    def pending_work(self) -> list[Payment]:
+        """Return pending charges/refunds for the application reconciler."""
+        with self._factory() as session:
+            rows = session.scalars(
+                select(PaymentRow).where(
+                    PaymentRow.status.in_(
+                        [
+                            PaymentStatus.PENDING.value,
+                            PaymentStatus.REFUND_PENDING.value,
+                        ]
+                    )
+                )
+            )
+            return [_load(row) for row in rows]

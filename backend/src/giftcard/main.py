@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -13,6 +14,8 @@ from giftcard.catalog.service import CatalogService
 from giftcard.config import Settings
 from giftcard.identity.routes import router as identity_router
 from giftcard.identity.service import IdentityService
+from giftcard.integration.workflow import Workflow
+from giftcard.integration.workflow import run_worker as workflow_worker
 from giftcard.loyalty.application.service import LoyaltyService
 from giftcard.loyalty.presentation.routes import router as loyalty_router
 from giftcard.ordering.application.service import OrderingService
@@ -27,30 +30,47 @@ from giftcard.shared.infrastructure.database import (
 )
 
 
-def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    clock: Clock | None = None,
+    *,
+    run_worker: bool = False,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         engine = create_database_engine(settings or Settings())
         try:
             factory = create_session_factory(engine)
-            application.state.identity = IdentityService(
-                factory, clock or SystemClock()
-            )
+            active_clock = clock or SystemClock()
+            application.state.identity = IdentityService(factory, active_clock)
             catalog = CatalogService(factory)
+            loyalty = LoyaltyService(factory, active_clock)
+            ordering = OrderingService(factory, catalog, active_clock, loyalty)
+            payment = PaymentService(factory, SimulatedGateway(factory), active_clock)
+            cards = CardService(
+                factory, SimulatedEmailDelivery(factory, active_clock), active_clock
+            )
+            workflow = Workflow(
+                factory, ordering, payment, cards, loyalty, active_clock
+            )
             application.state.catalog = catalog
-            application.state.ordering = OrderingService(
-                factory, catalog, clock or SystemClock()
+            application.state.ordering = ordering
+            application.state.payment = payment
+            application.state.cards = cards
+            application.state.loyalty = loyalty
+            application.state.workflow = workflow
+            stop = asyncio.Event()
+            task = (
+                asyncio.create_task(workflow_worker(workflow, stop))
+                if run_worker
+                else None
             )
-            application.state.payment = PaymentService(
-                factory, SimulatedGateway(factory), clock or SystemClock()
-            )
-            application.state.cards = CardService(
-                factory,
-                SimulatedEmailDelivery(factory, clock or SystemClock()),
-                clock or SystemClock(),
-            )
-            application.state.loyalty = LoyaltyService(factory, clock or SystemClock())
-            yield
+            try:
+                yield
+            finally:
+                stop.set()
+                if task is not None:
+                    await task
         finally:
             engine.dispose()
 
@@ -80,4 +100,4 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     return application
 
 
-app = create_app()
+app = create_app(run_worker=True)

@@ -13,3 +13,4 @@ class PaymentRequest:
     customer_id: UUID
     amount: Money
     payable: bool
+    accepted: bool = False

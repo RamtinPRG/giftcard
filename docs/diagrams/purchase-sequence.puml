@@ -1,0 +1,60 @@
+@startuml
+hide footbox
+actor Customer
+participant Ordering
+participant Catalog
+participant Loyalty
+participant "Outbox Worker" as Worker
+participant Payment
+participant "Simulated Gateway" as Gateway
+participant Cards
+participant "Simulated Email" as Email
+
+Customer -> Ordering : Checkout(revision, key, points)
+Ordering -> Catalog : GetPriceQuotes
+Catalog --> Ordering : Current quote versions
+opt Nonzero discount
+  Ordering -> Ordering : Commit prepared checkout intent
+  Ordering -> Loyalty : ReservePoints(order ID, points)
+  Loyalty --> Ordering : ReservationQuote
+end
+Ordering -> Ordering : Commit Order + OrderPlaced
+Ordering --> Customer : PendingPayment
+Worker -> Ordering : Read OrderPlaced
+Worker -> Payment : Initiate payment
+Customer -> Payment : Simulate outcome
+Payment -> Gateway : Charge(stable payment ID)
+Gateway --> Payment : Result
+Payment -> Payment : Commit PaymentSucceeded / PaymentFailed
+Worker -> Payment : Read payment result event
+Worker -> Ordering : Accept payment result
+alt Accepted before deadline
+  Ordering -> Ordering : Commit Paid + OrderPaid
+  Worker -> Ordering : Read OrderPaid
+  par Settle loyalty
+    Worker -> Loyalty : Consume reservation + earn points
+  else Fulfill cards
+    loop Each purchased unit
+      Worker -> Cards : Issue card (stable unit key)
+      Worker -> Cards : Deliver card
+      Cards -> Email : Deliver(stable card ID)
+      Email --> Cards : Receipt
+      Cards -> Cards : Commit GiftCardDelivered
+      Worker -> Cards : Read GiftCardDelivered
+      Worker -> Ordering : Record distinct delivered unit
+    end
+  end
+  Ordering -> Ordering : Fulfilled when all units delivered
+else Failed or late success
+  Ordering -> Ordering : Commit Cancelled + OrderCancelled if needed
+  Worker -> Loyalty : Release reservation
+  opt Late success
+    Worker -> Payment : Request refund
+    Payment -> Gateway : Refund(stable payment ID)
+  end
+end
+note over Worker
+  Acknowledge only after successful processing.
+  Retry interrupted work using the same business keys.
+end note
+@enduml

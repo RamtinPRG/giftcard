@@ -45,6 +45,7 @@ class OrderRow(Base):
     status: Mapped[str] = mapped_column(String(20))
     cancellation_reason: Mapped[str | None] = mapped_column(String(40))
     delivered: Mapped[list[list[str | int]]] = mapped_column(JSON)
+    fulfillment_error: Mapped[str | None] = mapped_column(String(80))
 
 
 class OrderingEventRow(Base):
@@ -57,3 +58,28 @@ class OrderingEventRow(Base):
     occurred_at: Mapped[str] = mapped_column(String(40))
     payload: Mapped[dict[str, object]] = mapped_column(JSON)
     published_at: Mapped[str | None] = mapped_column(String(40))
+
+
+class CheckoutIntentRow(Base):
+    """Durable claim on a cart revision before an independent reservation."""
+
+    __tablename__ = "ordering_checkout_intents"
+    __table_args__ = (
+        UniqueConstraint("customer_id", "cart_revision"),
+        UniqueConstraint(
+            "customer_id", "request_key", name="uq_ordering_checkout_intents_request"
+        ),
+        CheckConstraint("points > 0 AND points % 100 = 0", name="points"),
+        CheckConstraint(
+            "status IN ('prepared', 'placed', 'aborted', 'released')", name="status"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    customer_id: Mapped[UUID] = mapped_column(Uuid)
+    payment_id: Mapped[UUID] = mapped_column(Uuid, unique=True)
+    cart_revision: Mapped[int]
+    request_key: Mapped[str] = mapped_column(String(128))
+    points: Mapped[int]
+    lines: Mapped[list[dict[str, object]]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(16))

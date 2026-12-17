@@ -48,13 +48,15 @@ def simulate_payment(
     try:
         request = ordering.get_payment_request(principal.user_id, order_id)
         if not request.payable:
+            if request.accepted:
+                return _view(service.get(request.payment_id, principal.user_id))
             raise HTTPException(409, "Order is not payable")
         terms = PaymentTerms(
             request.payment_id, request.order_id, request.customer_id, request.amount
         )
         return _view(service.simulate(terms, data.outcome))
-    except OrderNotFound as exc:
-        raise HTTPException(404, "Order not found") from exc
+    except (OrderNotFound, PaymentNotFound) as exc:
+        raise HTTPException(404, "Order or payment not found") from exc
     except (InvalidTransition, InvariantViolation) as exc:
         raise HTTPException(409, str(exc)) from exc
 

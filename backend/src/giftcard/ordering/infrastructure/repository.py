@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
-from giftcard.ordering.domain.events import OrderCancelled, OrderPlaced
+from giftcard.ordering.domain.events import OrderCancelled, OrderPaid, OrderPlaced
 from giftcard.ordering.domain.model import Cart, Line, Order, OrderStatus, OrderTerms
 from giftcard.ordering.infrastructure.models import CartRow, OrderingEventRow, OrderRow
 from giftcard.shared.domain.money import Money
@@ -24,7 +24,7 @@ def line_data(line: Line) -> dict[str, object]:
     }
 
 
-def _line(data: dict[str, object]) -> Line:
+def load_line(data: dict[str, object]) -> Line:
     return Line(
         UUID(cast(str, data["order_item_id"])),
         UUID(cast(str, data["product_id"])),
@@ -40,7 +40,7 @@ def read_cart(session: Session, customer_id: UUID) -> Cart:
     row = session.get(CartRow, customer_id)
     if row is None:
         return Cart(customer_id)
-    return Cart(customer_id, row.revision, tuple(_line(line) for line in row.lines))
+    return Cart(customer_id, row.revision, tuple(load_line(line) for line in row.lines))
 
 
 def lock_cart(session: Session, customer_id: UUID) -> Cart:
@@ -67,7 +67,7 @@ def load_order(row: OrderRow) -> Order:
         row.customer_id,
         row.payment_id,
         row.cart_revision,
-        tuple(_line(line) for line in row.lines),
+        tuple(load_line(line) for line in row.lines),
         datetime.fromisoformat(row.placed_at),
         Money(row.discount_cents),
         row.reserved_points,
@@ -77,6 +77,7 @@ def load_order(row: OrderRow) -> Order:
         OrderStatus(row.status),
         row.cancellation_reason,
         {(UUID(cast(str, key[0])), cast(int, key[1])) for key in row.delivered},
+        row.fulfillment_error,
     )
 
 
@@ -102,6 +103,7 @@ def save_new_order(session: Session, order: Order, request_key: str) -> None:
 
 def save_state(row: OrderRow, order: Order) -> None:
     row.status = order.status.value
+    row.fulfillment_error = order.fulfillment_error
     row.cancellation_reason = order.cancellation_reason
     row.delivered = [[str(item), index] for item, index in sorted(order.delivered)]
 
@@ -116,7 +118,9 @@ def by_request(
     )
 
 
-def append_event(session: Session, event: OrderPlaced | OrderCancelled) -> None:
+def append_event(
+    session: Session, event: OrderPlaced | OrderPaid | OrderCancelled
+) -> None:
     terms = event.terms
     payload: dict[str, object] = {
         "order_id": str(terms.order_id),
@@ -128,6 +132,13 @@ def append_event(session: Session, event: OrderPlaced | OrderCancelled) -> None:
             payable_cents=terms.payable.cents,
             currency="EUR",
             expires_at=terms.expires_at.isoformat(),
+        )
+    elif isinstance(event, OrderPaid):
+        payload.update(
+            payable_cents=terms.payable.cents,
+            currency="EUR",
+            reserved_points=terms.reserved_points,
+            lines=[line_data(line) for line in terms.lines],
         )
     else:
         payload["reason"] = event.reason
