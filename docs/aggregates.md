@@ -1,6 +1,6 @@
 # Aggregates and state transitions
 
-An aggregate is the consistency boundary for its own rules. A repository loads/saves a root as a unit. State changes go through root methods, with version checks for concurrent writes; other contexts refer to it by ID. The following are proposed boundaries, not a requirement to use rich domain objects for simple CRUD.
+An aggregate is the consistency boundary for its own rules. The application persists the root and its owned data as a unit. Rich domain changes go through root methods, with conditional version checks or serialized SQLite writes for concurrency; other contexts refer to it by ID. The following are the implemented logical boundaries, not a requirement to use rich domain objects for simple CRUD.
 
 | Context | Root | Owned data | Critical invariant |
 | --- | --- | --- | --- |
@@ -8,11 +8,11 @@ An aggregate is the consistency boundary for its own rules. A repository loads/s
 | Catalog | GiftCardProduct | Name, denomination, price, version, active | Positive amounts and versioned changes |
 | Ordering | Cart | Cart lines, customer ID, revision | Valid quantities and recipients |
 | Ordering | Order | Immutable order lines, payment ID, discount, deadline, delivered card keys | Fixed total; valid state transitions; delivery counted once |
-| Payment | Payment | Order ID, amount, gateway key, result, refund key | One charge per order; legal refund lifecycle |
+| Payment | Payment | Order ID, amount, gateway key, result, refund state | One charge per order; legal refund lifecycle (payment ID is the stable provider key) |
 | Cards | GiftCard | Order item ID, unit index, recipient, code, issue/expiry time, delivery state | One card per unit; no delivery after expiry |
 | Loyalty | LoyaltyAccount | Customer ID, balance, reservations, per-order ledger | Available points never negative; each order finalized once |
 
-Money and email address are value objects. OrderItem is an internal entity identified by line ID; it is not independently writable. A points reservation is owned by LoyaltyAccount, not a separate aggregate. A checkout coordinator stores durable progress by order ID; it is an application workflow rather than a shared business aggregate.
+Money is an immutable value object. Email addresses are validated strings, normalized at the relevant application boundary; there is no separate EmailAddress class. OrderItem is an internal entity identified by line ID; it is not independently writable. A points reservation is owned by LoyaltyAccount, not a separate aggregate. A checkout coordinator stores durable progress by order ID; it is an application workflow rather than a shared business aggregate.
 
 ## Order
 
@@ -59,3 +59,5 @@ Issuance errors leave PendingIssuance; email errors leave Issued. Expiry is deri
 | Reserved | OrderCancelled / checkout aborted | Released |
 
 Terminal states cannot be reversed. Loyalty processes the OrderPaid outcome atomically with earnings and deduplicates all order outcomes.
+
+A zero-point purchase does not reserve points. A paid order with no reservation still gets a consumed ledger outcome; cancellation without a reservation gets a released outcome to reject contradictory later events.

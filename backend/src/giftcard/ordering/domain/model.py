@@ -38,7 +38,7 @@ class Line:
             raise InvariantViolation("Product amounts must be positive")
         if (
             len(self.recipient) > 320
-            or "@" not in self.recipient
+            or self.recipient.count("@") != 1
             or any(c.isspace() for c in self.recipient)
             or not all(self.recipient.rsplit("@", 1))
         ):

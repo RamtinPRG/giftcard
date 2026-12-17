@@ -9,12 +9,14 @@ component Ordering as O
 component Payment as P
 component Cards as G
 component Loyalty as L
+I --> C : OHS / PL\nAdmin principal
 I --> O : OHS / PL\nPrincipal
+I --> P : OHS / PL\nPrincipal (via customer guard)
 I --> L : OHS / PL\nPrincipal
 I --> G : OHS / PL\nPrincipal
 C --> O : OHS / PL; ACL at O\nPriceQuote
 L --> O : OHS / PL\nPoints reservation
-O --> P : PL\nOrderPlaced / OrderCancelled
+O --> P : OHS / PL\nPaymentRequest; OrderPlaced\nRefund command on late success
 P --> O : PL\nPayment result
 O --> G : PL\nOrderPaid
 O --> L : PL\nOrderPaid / OrderCancelled
