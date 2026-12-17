@@ -10,6 +10,8 @@ from giftcard.catalog.service import CatalogService
 from giftcard.config import Settings
 from giftcard.identity.routes import router as identity_router
 from giftcard.identity.service import IdentityService
+from giftcard.ordering.application.service import OrderingService
+from giftcard.ordering.presentation.routes import router as ordering_router
 from giftcard.shared.domain.clock import Clock, SystemClock
 from giftcard.shared.infrastructure.database import (
     create_database_engine,
@@ -26,7 +28,11 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
             application.state.identity = IdentityService(
                 factory, clock or SystemClock()
             )
-            application.state.catalog = CatalogService(factory)
+            catalog = CatalogService(factory)
+            application.state.catalog = catalog
+            application.state.ordering = OrderingService(
+                factory, catalog, clock or SystemClock()
+            )
             yield
         finally:
             engine.dispose()
@@ -50,6 +56,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
 
     application.include_router(identity_router)
     application.include_router(catalog_router)
+    application.include_router(ordering_router)
     return application
 
 

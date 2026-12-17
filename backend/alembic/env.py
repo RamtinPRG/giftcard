@@ -5,6 +5,7 @@ from alembic import context
 from giftcard.catalog.models import ProductRow
 from giftcard.config import Settings
 from giftcard.identity.models import SessionRow, UserRow
+from giftcard.ordering.infrastructure.models import CartRow, OrderingEventRow, OrderRow
 from giftcard.shared.infrastructure.database import Base, create_database_engine
 
 config = context.config
@@ -14,6 +15,8 @@ if config.config_file_name is not None:
 # Import each context's persistence models here as they are introduced.
 assert UserRow.metadata is Base.metadata and SessionRow.metadata is Base.metadata
 assert ProductRow.metadata is Base.metadata
+assert CartRow.metadata is OrderRow.metadata is Base.metadata
+assert OrderingEventRow.metadata is Base.metadata
 target_metadata = Base.metadata
 
 
