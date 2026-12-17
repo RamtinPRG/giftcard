@@ -5,6 +5,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from giftcard.catalog.routes import router as catalog_router
+from giftcard.catalog.service import CatalogService
 from giftcard.config import Settings
 from giftcard.identity.routes import router as identity_router
 from giftcard.identity.service import IdentityService
@@ -20,9 +22,11 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         engine = create_database_engine(settings or Settings())
         try:
+            factory = create_session_factory(engine)
             application.state.identity = IdentityService(
-                create_session_factory(engine), clock or SystemClock()
+                factory, clock or SystemClock()
             )
+            application.state.catalog = CatalogService(factory)
             yield
         finally:
             engine.dispose()
@@ -45,6 +49,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         return {"status": "ok"}
 
     application.include_router(identity_router)
+    application.include_router(catalog_router)
     return application
 
 
